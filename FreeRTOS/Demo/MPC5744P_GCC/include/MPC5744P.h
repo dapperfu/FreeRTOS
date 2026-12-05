@@ -1,0 +1,1 @@
+../../../../../DEVKIT-MPC5744P-Examples/examples/applications/FreeRTOS_XCP_MPC5744P/include/MPC5744P.h
