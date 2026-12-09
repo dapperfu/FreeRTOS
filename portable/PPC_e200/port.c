@@ -1,5 +1,6 @@
 /*
- * FreeRTOS port for Power Architecture e200, VLE, GCC and clang.
+ * FreeRTOS port for Power Architecture e200, VLE. The same sources build
+ * with GCC and Clang.
  * The first chip is the MPC5744P. INTC and PIT registers live in the
  * chip layer. See portmacro.h for the scheduling model and portasm.S
  * for the interrupt entry.
@@ -113,7 +114,7 @@ void vPortYield( void )
      * stays pending until the section ends. */
     if( ( prvGetMSR() & portMSR_EE ) != 0UL )
     {
-        while( ( ulPortReadYieldStatus() & portINTC_SSCIR_CLR ) != 0U )
+        while( ( ulPortReadYieldStatus() & portINTC_SSCIR_SET ) != 0U )
         {
         }
     }
