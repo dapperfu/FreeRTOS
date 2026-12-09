@@ -4,13 +4,13 @@ The kernel stays the official `FreeRTOS/Source` submodule (`.gitmodules`). Nothi
 
 ## Layout
 
-- `portable/GCC/MPC57xx/` — `port.c`, `portmacro.h`, `portasm.S` from the MPC5744P port in DEVKIT-MPC5744P-Examples. Directory name is the family; comments state the first target is the e200z4 VLE core on the MPC5744P (yield = INTC software vector 0, tick = PIT channel 0, vector 226, no SPE/FPU context). `port.c` includes `MPC5744P.h` for INTC/PIT registers.
-- `FreeRTOS/Demo/MPC5744P_GCC/` — board demo only: startup/mode entry, interrupt table, UART, and a counter task. No XCP, CAN, or ADC. `FreeRTOSConfig.h` is trimmed to what this demo needs.
-- Kernel sources and `heap_4.c` are compiled from `FreeRTOS/Source` (submodule must be checked out). Device headers, linker script, and `make/include.mk` stay in the examples repo. The demo Makefile sets `E200MK_DIR` to `DEVKIT-MPC5744P-Examples` (override on the command line) and adds `-I` for `FreeRTOS/Source/include` and `portable/GCC/MPC57xx`.
+- `portable/PPC_e200/` — VLE e200 port. The same sources build with GCC and Clang, so there is no compiler directory. `chips/MPC5744P/` holds the INTC and PIT. The architecture files do not include `MPC5744P.h`. Yield is INTC software vector 0. The tick is PIT channel 0, vector 226. `configE200_SAVE_SPEFSCR` saves SPR 512 when the build uses hard float.
+- `FreeRTOS/Demo/MPC5744P_GCC/` — board demo only: startup/mode entry, interrupt table, UART, and a counter task. No XCP, CAN, or ADC. One `FreeRTOSConfig.h` covers dynamic or static allocation and a periodic or tickless tick. The makefile switches are `STATIC=1` and `TICKLESS=1`.
+- Kernel sources and, for a dynamic build, `heap_4.c` are compiled from `FreeRTOS/Source` (submodule must be checked out). Device headers, linker script, and `make/include.mk` stay in the examples repo. The demo Makefile sets `E200MK_DIR` to `DEVKIT-MPC5744P-Examples` (override on the command line) and adds `-I` for `FreeRTOS/Source/include`, `portable/PPC_e200`, and `portable/PPC_e200/chips/MPC5744P`.
 
 ## Weekly sync
 
-Add `upstream` → `https://github.com/FreeRTOS/FreeRTOS.git` if it is missing. Document in `portable/GCC/MPC57xx/README.md`:
+Add `upstream` → `https://github.com/FreeRTOS/FreeRTOS.git` if it is missing. The steps are also in `portable/PPC_e200/README.md`:
 
 1. `git fetch upstream && git merge upstream/main`
 2. `git submodule update --init FreeRTOS/Source` (follow the pointer upstream just merged)
