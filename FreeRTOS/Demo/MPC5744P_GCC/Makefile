@@ -1,8 +1,8 @@
 ########################################################################
 # MPC5744P FreeRTOS UART demo
 #
-# Kernel objects come from the FreeRTOS/Source submodule. The MPC57xx port
-# lives in portable/GCC/MPC57xx in this repository. Device headers, the
+# Kernel objects come from the FreeRTOS/Source submodule. The e200 port
+# lives in portable/GCC/PPC_e200 in this repository. Device headers, the
 # linker script, and the toolchain rules come from DEVKIT-MPC5744P-Examples.
 #
 #   make                         Build with clang
@@ -21,7 +21,7 @@ E200MK_DIR := $(abspath $(FREERTOS_REPO)/../DEVKIT-MPC5744P-Examples)
 endif
 
 KERNEL := $(FREERTOS_REPO)/FreeRTOS/Source
-PORT := $(FREERTOS_REPO)/portable/GCC/MPC57xx
+PORT := $(FREERTOS_REPO)/portable/GCC/PPC_e200
 
 SRC_C := $(KERNEL)/tasks.c
 SRC_C += $(KERNEL)/queue.c
