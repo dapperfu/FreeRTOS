@@ -13,7 +13,9 @@
 #define configUSE_PREEMPTION                     1
 #define configUSE_TIME_SLICING                   1
 #define configUSE_PORT_OPTIMISED_TASK_SELECTION  0
+#ifndef configUSE_TICKLESS_IDLE
 #define configUSE_TICKLESS_IDLE                  0
+#endif
 #define configMAX_PRIORITIES                     5
 #define configMINIMAL_STACK_SIZE                 256     /* words; a saved context is 40 */
 #define configMAX_TASK_NAME_LEN                  12
@@ -30,15 +32,24 @@
 #define configQUEUE_REGISTRY_SIZE                0
 #define configENABLE_BACKWARD_COMPATIBILITY      0
 
-/* Memory: heap_4 in a static array (.bss, in the 384 KiB SRAM) */
+/* Memory. make STATIC=1 selects static allocation and drops heap_4.
+ * Otherwise heap_4 provides configTOTAL_HEAP_SIZE bytes from .bss. */
+#ifndef configSUPPORT_STATIC_ALLOCATION
 #define configSUPPORT_STATIC_ALLOCATION          0
+#endif
+#ifndef configSUPPORT_DYNAMIC_ALLOCATION
 #define configSUPPORT_DYNAMIC_ALLOCATION         1
+#endif
 #define configTOTAL_HEAP_SIZE                    ( 32U * 1024U )
 
 /* Hooks */
 #define configUSE_IDLE_HOOK                      0
 #define configUSE_TICK_HOOK                      0
+#if ( configSUPPORT_DYNAMIC_ALLOCATION == 1 )
 #define configUSE_MALLOC_FAILED_HOOK             1
+#else
+#define configUSE_MALLOC_FAILED_HOOK             0
+#endif
 #define configCHECK_FOR_STACK_OVERFLOW           2
 
 /* Not used */

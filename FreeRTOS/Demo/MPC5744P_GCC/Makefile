@@ -6,8 +6,11 @@
 # Device headers, the linker script, and the toolchain rules come from
 # DEVKIT-MPC5744P-Examples.
 #
-#   make                         Build with clang
-#   make TOOLCHAIN=gcc           Build with NXP GCC
+#   make                         dynamic allocation, periodic tick, clang
+#   make TICKLESS=1              dynamic allocation, tickless idle
+#   make STATIC=1                static allocation, periodic tick
+#   make STATIC=1 TICKLESS=1     static allocation, tickless idle
+#   make TOOLCHAIN=gcc           NXP GCC instead of clang
 #   make E200MK_DIR=/path/to/DEVKIT-MPC5744P-Examples
 ########################################################################
 
@@ -28,10 +31,20 @@ CHIP := $(PORT)/chips/MPC5744P
 SRC_C := $(KERNEL)/tasks.c
 SRC_C += $(KERNEL)/queue.c
 SRC_C += $(KERNEL)/list.c
-SRC_C += $(KERNEL)/portable/MemMang/heap_4.c
 SRC_C += $(PORT)/port.c
 SRC_C += $(CHIP)/portchip.c
 SRC_S := $(PORT)/portasm.S
+
+ifdef STATIC
+SYMBOLS += configSUPPORT_STATIC_ALLOCATION=1
+SYMBOLS += configSUPPORT_DYNAMIC_ALLOCATION=0
+else
+SRC_C += $(KERNEL)/portable/MemMang/heap_4.c
+endif
+
+ifdef TICKLESS
+SYMBOLS += configUSE_TICKLESS_IDLE=1
+endif
 
 # include/ holds FreeRTOSConfig.h and symlinks to the MPC5744P device
 # headers in DEVKIT-MPC5744P-Examples. include.mk adds that directory.

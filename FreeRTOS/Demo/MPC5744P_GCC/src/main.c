@@ -2,9 +2,9 @@
  * UART counter demo for the DEVKIT-MPC5744P.
  *
  * One task writes "counter=<n>" on LINFlexD_1 (OpenSDA, 19200 8N1) once
- * a second. The kernel and the MPC57xx port come from this FreeRTOS tree.
- * Device headers, the linker script, and the toolchain makefile come from
- * DEVKIT-MPC5744P-Examples.
+ * a second. The kernel comes from the FreeRTOS/Source submodule and the
+ * e200 port from portable/PPC_e200. Device headers, the linker script, and
+ * the toolchain makefile come from DEVKIT-MPC5744P-Examples.
  *
  * Fsys: 160 MHz PLL with a 40 MHz crystal. The PIT clock is 40 MHz.
  */
@@ -79,10 +79,26 @@ static void fatal(void)
     }
 }
 
+#if ( configSUPPORT_DYNAMIC_ALLOCATION == 1 )
 void vApplicationMallocFailedHook(void)
 {
     fatal();
 }
+#endif
+
+#if ( configSUPPORT_STATIC_ALLOCATION == 1 )
+static StaticTask_t idle_tcb;
+static StackType_t idle_stack[configMINIMAL_STACK_SIZE];
+
+void vApplicationGetIdleTaskMemory(StaticTask_t **idle_tcb_buffer,
+                                   StackType_t **idle_stack_buffer,
+                                   configSTACK_DEPTH_TYPE *idle_stack_size)
+{
+    *idle_tcb_buffer = &idle_tcb;
+    *idle_stack_buffer = idle_stack;
+    *idle_stack_size = configMINIMAL_STACK_SIZE;
+}
+#endif
 
 void vApplicationStackOverflowHook(TaskHandle_t task, char *name)
 {
@@ -105,10 +121,23 @@ int main(void)
     uart_init();
     uart_puts("\r\nMPC5744P FreeRTOS: counter on UART\r\n");
 
+#if ( configSUPPORT_DYNAMIC_ALLOCATION == 1 )
     if (xTaskCreate(counter_task, "counter", TASK_STACK_WORDS, NULL,
                     tskIDLE_PRIORITY + 1U, NULL) != pdPASS) {
         fatal();
     }
+#else
+    {
+        static StaticTask_t counter_tcb;
+        static StackType_t counter_stack[TASK_STACK_WORDS];
+
+        if (xTaskCreateStatic(counter_task, "counter", TASK_STACK_WORDS, NULL,
+                              tskIDLE_PRIORITY + 1U, counter_stack,
+                              &counter_tcb) == NULL) {
+            fatal();
+        }
+    }
+#endif
 
     vTaskStartScheduler();  /* does not return */
 
