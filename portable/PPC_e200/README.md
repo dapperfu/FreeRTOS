@@ -1,18 +1,73 @@
-# MPC57xx FreeRTOS port
+# e200 FreeRTOS port
 
-GCC and clang port for the MPC57xx e200z4 VLE cores. The first board is the NXP DEVKIT-MPC5744P (e200z4251n3).
+VLE port for Power Architecture e200. The same `port.c`, `portmacro.h`, and `portasm.S` build with GCC and with Clang. There is no compiler directory. The first chip is the NXP MPC5744P (e200z4251n3) on the DEVKIT-MPC5744P.
 
-The port lives in this repository, next to the `FreeRTOS/Source` submodule. It is not inside the kernel tree, so a weekly merge of upstream FreeRTOS does not overwrite it.
+The port stays in this repository, next to the `FreeRTOS/Source` submodule, so a merge of upstream FreeRTOS does not overwrite it.
 
-Tick and yield on the MPC5744P:
+## Layout
 
-- Yield: INTC software interrupt 0
-- Tick: PIT_0 channel 0, interrupt vector 226
-- No SPE and no floating-point registers are saved. The general-purpose registers are the whole task context.
+```
+portable/PPC_e200/
+  port.c            scheduler, critical sections, stack frame, tickless idle
+  portmacro.h       types and MSR[EE] masks
+  portasm.S         IVOR4 save and restore
+  chips/MPC5744P/
+    freertos_e200_chip.h
+    portchip.c      INTC yield and PIT channel 0
+```
 
-`port.c` includes `MPC5744P.h` for the INTC and PIT registers. The demo supplies that header from DEVKIT-MPC5744P-Examples. `configPIT_CLOCK_HZ` must be the PIT clock (on the demo, the peripheral bridge clock, 40 MHz when the system clock is 160 MHz). Enable the PIT clock in `MC_ME` before `vTaskStartScheduler`.
+Core directories are not created. This core has VLE, 32-bit general-purpose registers, and scalar single precision in those registers. It has no SPE upper halves. A later SPE core would add a context extension. It would not copy this port.
 
-Build the demo in `FreeRTOS/Demo/MPC5744P_GCC`. It compiles `tasks.c`, `queue.c`, `list.c`, and `portable/MemMang/heap_4.c` from the checked-out kernel submodule.
+`FreeRTOSConfig.h` lives in the application. Heap files stay in `FreeRTOS/Source/portable/MemMang/`. `heap_4.c` is the dynamic allocator. Static allocation does not link a heap file.
+
+## What the application must provide
+
+- `IVPR` points at the application's vector table.
+- IVOR4 branches to `IVOR4_Handler`.
+- The INTC is in software vector mode (`HVEN0` clear).
+- Vector 0 is `vPortYieldISR`. Vector 226 is `vPortTickISR`.
+- The PIT clock is enabled in `MC_ME` before `vTaskStartScheduler`.
+- `configPIT_CLOCK_HZ` is the PIT clock. On the demo that is the peripheral bridge clock, 40 MHz when the system clock is 160 MHz.
+- `__SP_INIT` is the interrupt stack. Handlers do not nest, and they all share that stack.
+- Startup sets `r2` and `r13`. The port does not save them per task.
+- `MSR[EE]` stays clear until the first task starts.
+- Application interrupt handlers use the FromISR API. They must not call `portENTER_CRITICAL`.
+
+## Scheduling
+
+Every external interrupt saves a 0xA0-byte frame on the task stack, runs the C handler on the startup stack with `MSR[EE]` clear, and calls `vTaskSwitchContext` only when `ulPortYieldRequired` is set. A task yields by setting INTC software interrupt 0, which leaves IVOR8 free for the semihosting slot the demo already uses. Critical sections clear `MSR[EE]`. A yield requested inside a critical section is taken when the section ends.
+
+The periodic tick is PIT_0 channel 0. `wait` stops the core clock, so the decrementer is not the tick. The PIT is on the peripheral bridge clock and keeps running.
+
+`configE200_SAVE_SPEFSCR` defaults to 0. Set it to 1 when the build uses hard float. The demo does, because scalar single precision keeps its rounding mode in SPEFSCR (SPR 512).
+
+## Tickless idle and allocation
+
+These are configuration switches, not extra ports. The demo makefile accepts:
+
+```
+make
+make TICKLESS=1
+make STATIC=1
+make STATIC=1 TICKLESS=1
+```
+
+`TICKLESS=1` sets `configUSE_TICKLESS_IDLE` to 1. Idle then calls `vPortSuppressTicksAndSleep`, which programs PIT channel 0 for the idle interval and executes `wait`. The e200z4 reference manual, section 8.2, says the return address is the instruction after `wait`. The kernel's `vTaskStepTick` advances the tick. `tasks.c` is not modified.
+
+`STATIC=1` sets static allocation on, dynamic allocation off, omits `heap_4.c`, and the demo provides `vApplicationGetIdleTaskMemory`. Timers are off, so the timer task does not need static memory.
+
+Add `TOOLCHAIN=gcc` to any of those lines to build with NXP GCC. The default toolchain is Clang.
+
+## Another chip
+
+Add `chips/<part>/freertos_e200_chip.h` and `portchip.c`. Put that directory on the compiler and assembler include paths. The header supplies the INTC acknowledge and end-of-interrupt addresses. `portasm.S` includes it. `port.c` does not include a device header.
+
+## Limits
+
+- No interrupt nesting and no INTC priority ceiling. `configMAX_SYSCALL_INTERRUPT_PRIORITY` is not used.
+- No SPE upper-half context.
+- VLE only. A classic Book E encoding needs its own `portasm.S`.
+- The interrupt stack is the startup stack at `__SP_INIT`.
 
 ## Weekly sync with upstream
 
