@@ -1,20 +1,19 @@
 /*
- * FreeRTOS port for the MPC57xx family, for GCC and clang. First target:
- * the MPC5744P (e200z4251n3 core, VLE only). Yield is INTC software vector 0.
- * The tick is PIT_0 channel 0, vector 226. There is no SPE or FPU context.
+ * FreeRTOS port for Power Architecture e200, VLE. The same sources build
+ * with GCC and Clang. The first chip is the MPC5744P (e200z4251n3).
+ * Yield is INTC software vector 0. The tick is PIT channel 0.
  *
  * How the port works:
  *  - Every external interrupt (IVOR4) saves the whole task context on the
  *    task's stack and runs its C handler on the start-up stack, with
  *    interrupts disabled (handlers do not nest).
  *  - A context switch is only made on the way out of an interrupt. A task
- *    yields by setting INTC software interrupt 0, the tick is PIT_0 channel 0.
+ *    yields by setting INTC software interrupt 0.
  *  - Critical sections clear MSR[EE]. A yield requested inside a critical
  *    section is taken when the section ends.
  *
- * The core has no SPE and no floating point registers (its single precision
- * instructions work on the GPRs), so the GPRs are the whole context. SPEFSCR
- * (floating point status and rounding mode) is not saved per task.
+ * Scalar single precision uses the GPRs. SPE upper halves are not saved.
+ * SPEFSCR is saved only when configE200_SAVE_SPEFSCR is 1.
  */
 #ifndef PORTMACRO_H
 #define PORTMACRO_H
@@ -38,14 +37,27 @@ typedef portSTACK_TYPE   StackType_t;
 typedef long             BaseType_t;
 typedef unsigned long    UBaseType_t;
 
-typedef uint32_t         TickType_t;
-#define portMAX_DELAY              ( ( TickType_t ) 0xFFFFFFFFUL )
-#define portTICK_TYPE_IS_ATOMIC    1
+#if ( configTICK_TYPE_WIDTH_IN_BITS == TICK_TYPE_WIDTH_16_BITS )
+    typedef uint16_t     TickType_t;
+    #define portMAX_DELAY              ( ( TickType_t ) 0xffff )
+#elif ( configTICK_TYPE_WIDTH_IN_BITS == TICK_TYPE_WIDTH_32_BITS )
+    typedef uint32_t     TickType_t;
+    #define portMAX_DELAY              ( ( TickType_t ) 0xffffffffUL )
 
-/* Architecture */
+    /* 32-bit tick type on a 32-bit architecture, so reads of the tick count
+     * do not need a critical section. */
+    #define portTICK_TYPE_IS_ATOMIC    1
+#elif ( configTICK_TYPE_WIDTH_IN_BITS == TICK_TYPE_WIDTH_64_BITS )
+    typedef uint64_t     TickType_t;
+    #define portMAX_DELAY              ( ( TickType_t ) 0xffffffffffffffffULL )
+#else
+    #error configTICK_TYPE_WIDTH_IN_BITS set to unsupported tick type width.
+#endif
+
+/* Architecture. The initial frame is 16-byte aligned. */
 #define portSTACK_GROWTH      ( -1 )
 #define portTICK_PERIOD_MS    ( ( TickType_t ) 1000 / configTICK_RATE_HZ )
-#define portBYTE_ALIGNMENT    8
+#define portBYTE_ALIGNMENT    16
 #define portNOP()             __asm__ volatile ( "se_nop" )
 
 /* Yield */
@@ -62,8 +74,8 @@ void vPortExitCritical( void );
 uint32_t ulPortSetInterruptMask( void );
 void vPortClearInterruptMask( uint32_t ulState );
 
-#define portDISABLE_INTERRUPTS()                  __asm__ volatile ( "wrteei 0" )
-#define portENABLE_INTERRUPTS()                   __asm__ volatile ( "wrteei 1" )
+#define portDISABLE_INTERRUPTS()                  __asm__ volatile ( "wrteei 0" ::: "memory" )
+#define portENABLE_INTERRUPTS()                   __asm__ volatile ( "wrteei 1" ::: "memory" )
 #define portENTER_CRITICAL()                      vPortEnterCritical()
 #define portEXIT_CRITICAL()                       vPortExitCritical()
 #define portSET_INTERRUPT_MASK_FROM_ISR()         ulPortSetInterruptMask()
