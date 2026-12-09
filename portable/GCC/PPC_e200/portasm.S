@@ -1,9 +1,9 @@
 /*
- * FreeRTOS port for the MPC57xx family. First target: MPC5744P
- * (e200z4251n3 core, VLE only). External
- * interrupt entry (IVOR4, INTC in software vector mode) and context restore.
+ * FreeRTOS port for Power Architecture e200, VLE.
+ * External interrupt entry (IVOR4, INTC in software vector mode) and
+ * context restore. The INTC addresses come from the chip header on the
+ * assembler include path.
  *
- * This file takes the place of intc_sw_handlers.S of the other examples.
  * Handlers run with interrupts disabled, on the start-up stack.
  *
  * Context saved on the task's stack (offsets from r1, 0xA0 bytes):
@@ -17,6 +17,8 @@
  * (pxPortInitialiseStack) builds the same layout.
  */
 
+#include "freertos_e200_chip.h"
+
     .globl  IVOR4_Handler
     .globl  vPortRestoreContext
     .extern pxCurrentTCB
@@ -24,8 +26,8 @@
     .extern vTaskSwitchContext
     .extern __SP_INIT
 
-    .equ  INTC_IACKR, 0xfc040020    /* Interrupt Acknowledge Register */
-    .equ  INTC_EOIR,  0xfc040030    /* End Of Interrupt Register */
+    .equ  INTC_IACKR, portINTC_IACKR_ADDRESS
+    .equ  INTC_EOIR,  portINTC_EOIR_ADDRESS
     .equ  CTX_SIZE,   0xA0
 
     .section .text.IVOR4_Handler, "axv"

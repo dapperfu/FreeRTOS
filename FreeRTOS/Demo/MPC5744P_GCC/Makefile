@@ -22,17 +22,22 @@ endif
 
 KERNEL := $(FREERTOS_REPO)/FreeRTOS/Source
 PORT := $(FREERTOS_REPO)/portable/GCC/PPC_e200
+CHIP := $(PORT)/chips/MPC5744P
 
 SRC_C := $(KERNEL)/tasks.c
 SRC_C += $(KERNEL)/queue.c
 SRC_C += $(KERNEL)/list.c
 SRC_C += $(KERNEL)/portable/MemMang/heap_4.c
 SRC_C += $(PORT)/port.c
+SRC_C += $(CHIP)/portchip.c
 SRC_S := $(PORT)/portasm.S
 
 # include/ holds FreeRTOSConfig.h and symlinks to the MPC5744P device
 # headers in DEVKIT-MPC5744P-Examples. include.mk adds that directory.
+# The chip directory is on the assembler path so portasm.S can include
+# freertos_e200_chip.h.
 INCLUDE := $(KERNEL)/include
 INCLUDE += $(PORT)
+INCLUDE += $(CHIP)
 
 include $(E200MK_DIR)/make/include.mk
