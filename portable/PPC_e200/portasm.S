@@ -51,7 +51,7 @@ IVOR4_Handler:
     e_stmw      %r14, 0x4C (%r1)        /* r14..r31 */
 #if ( configE200_SAVE_SPEFSCR == 1 )
     mfspr       %r3, 512                /* SPEFSCR, after r3 is already saved */
-    se_stw      %r3, 0x94 (%r1)
+    e_stw       %r3, 0x94 (%r1)         /* se_stw reaches 0x3C only */
 #endif
 
     /* pxCurrentTCB->pxTopOfStack = r1 */
@@ -112,7 +112,7 @@ vPortRestoreContext:
     se_lwz      %r3, 0 (%r3)
     se_lwz      %r1, 0 (%r3)            /* r1 = pxCurrentTCB->pxTopOfStack */
 #if ( configE200_SAVE_SPEFSCR == 1 )
-    se_lwz      %r3, 0x94 (%r1)
+    e_lwz       %r3, 0x94 (%r1)
     mtspr       512, %r3                /* before e_lmvgprw reloads r3 */
 #endif
     e_lmw       %r14, 0x4C (%r1)
