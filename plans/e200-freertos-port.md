@@ -14,7 +14,7 @@ The source note stops in the middle of the responsibility table. The choices bel
 ## Layout
 
 ```
-portable/GCC/PPC_e200/
+portable/PPC_e200/
   port.c
   portmacro.h
   portasm.S
@@ -25,7 +25,7 @@ portable/GCC/PPC_e200/
 FreeRTOS/Demo/MPC5744P_GCC/    existing demo, makefile and config updated
 ```
 
-No `LLVM/` tree, no `core/e200z*`, no `chips/*/static-tick*` copies, no second `MemMang/`, no `portable/example/`. Empty core directories are not created. The directory name `PPC_e200` matches `PPC405_Xilinx` and `PPC440_Xilinx`. The port stays in this repo, outside the `FreeRTOS/Source` submodule, so an upstream kernel merge does not delete it. An eventual upstream submission would be `Source/portable/GCC/PPC_e200/` (or a partner-port repo). This work does not put files inside the submodule and does not register a CMake port id there.
+No compiler directory, no `core/e200z*` directories, no `chips/*/static-tick*` copies, no second `MemMang/`, and no `portable/example/`. Empty core directories are not created. The same VLE sources build with GCC and with Clang. The port stays in this repo, outside the `FreeRTOS/Source` submodule, so an upstream kernel merge does not delete it. This work does not put files inside the submodule and does not register a CMake port id there.
 
 ## Responsibility split
 
@@ -59,7 +59,7 @@ The e200z4 core reference manual, section 8.2, says the return program counter p
 
 ## Demo and verification
 
-Update `FreeRTOS/Demo/MPC5744P_GCC/Makefile` so `PORT` is `portable/GCC/PPC_e200` plus `chips/MPC5744P`. Keep `E200MK_DIR` pointed at DEVKIT-MPC5744P-Examples for the toolchain, linker script, and device headers.
+Update `FreeRTOS/Demo/MPC5744P_GCC/Makefile` so `PORT` is `portable/PPC_e200` plus `chips/MPC5744P`. Keep `E200MK_DIR` pointed at DEVKIT-MPC5744P-Examples for the toolchain, linker script, and device headers.
 
 Build all four combinations with the default clang toolchain, and with `TOOLCHAIN=gcc` when that compiler is installed:
 
