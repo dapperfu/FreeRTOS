@@ -23,6 +23,7 @@
     .globl  vPortRestoreContext
     .extern pxCurrentTCB
     .extern ulPortYieldRequired
+    .extern ulPortInterruptNesting
     .extern vTaskSwitchContext
     .extern __SP_INIT
 
@@ -56,6 +57,13 @@ IVOR4_Handler:
     se_li       %r3, 0
     se_stw      %r3, 0 (%r1)            /* null back chain */
 
+    /* Handlers must not call a task critical section. */
+    e_lis       %r3, ulPortInterruptNesting@h
+    e_or2i      %r3, ulPortInterruptNesting@l
+    se_lwz      %r4, 0 (%r3)
+    e_add16i    %r4, %r4, 1
+    se_stw      %r4, 0 (%r3)
+
     /* Reading IACKR acknowledges the interrupt and gives the address of its
        entry in the vector table */
     e_lis       %r3, INTC_IACKR@ha
@@ -69,6 +77,12 @@ IVOR4_Handler:
     se_li       %r4, 0
     e_lis       %r3, INTC_EOIR@ha
     e_stw       %r4, INTC_EOIR@l (%r3)
+
+    e_lis       %r3, ulPortInterruptNesting@h
+    e_or2i      %r3, ulPortInterruptNesting@l
+    se_lwz      %r4, 0 (%r3)
+    e_add16i    %r4, %r4, -1
+    se_stw      %r4, 0 (%r3)
 
     /* Switch to another task if the handler asked for it */
     e_lis       %r3, ulPortYieldRequired@h

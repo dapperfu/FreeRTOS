@@ -30,6 +30,10 @@ static UBaseType_t uxCriticalNesting = 0xAAAAAAAAUL;
 /* Set to switch context on the way out of the current interrupt. */
 volatile uint32_t ulPortYieldRequired = 0UL;
 
+/* IVOR4 increments this around the C handler. A task critical section from
+ * an interrupt would run wrteei 1 on the way out, because nesting starts at 0. */
+volatile uint32_t ulPortInterruptNesting = 0UL;
+
 /* portasm.S */
 extern void vPortRestoreContext( void );
 
@@ -92,6 +96,7 @@ BaseType_t xPortStartScheduler( void )
 
     uxCriticalNesting = 0UL;
     ulPortYieldRequired = 0UL;
+    ulPortInterruptNesting = 0UL;
 
     /* Starts the first task, which enables interrupts. Does not return. */
     vPortRestoreContext();
@@ -123,6 +128,7 @@ void vPortYield( void )
 void vPortEnterCritical( void )
 {
     portDISABLE_INTERRUPTS();
+    configASSERT( ulPortInterruptNesting == 0UL );
     uxCriticalNesting++;
 }
 
