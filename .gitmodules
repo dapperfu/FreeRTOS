@@ -85,3 +85,6 @@
 [submodule "FreeRTOS-Plus/Source/FreeRTOS-Plus-Trace"]
 	path = FreeRTOS-Plus/Source/FreeRTOS-Plus-Trace
 	url = https://github.com/percepio/TraceRecorderSource.git
+[submodule ".cursor/rules"]
+	path = .cursor/rules
+	url = https://github.com/dapperfu/cursor_rules.git
