@@ -22,6 +22,7 @@
 #define portCTX_SRR1         3
 #define portCTX_LR           5
 #define portCTX_R3           9
+#define portCTX_SPEFSCR      37
 
 /* Not zero until the scheduler starts, so that critical sections used before
  * then leave interrupts disabled. */
@@ -83,6 +84,15 @@ StackType_t * pxPortInitialiseStack( StackType_t * pxTopOfStack,
     pxFrame[ portCTX_SRR1 ] = ( StackType_t ) ( prvGetMSR() | portMSR_EE );
     pxFrame[ portCTX_LR ] = ( StackType_t ) prvTaskExitError;
     pxFrame[ portCTX_R3 ] = ( StackType_t ) pvParameters;
+
+    #if ( configE200_SAVE_SPEFSCR == 1 )
+    {
+        uint32_t ulSpefscr;
+
+        __asm__ volatile ( "mfspr %0, 512" : "=r" ( ulSpefscr ) );
+        pxFrame[ portCTX_SPEFSCR ] = ulSpefscr;
+    }
+    #endif
 
     return pxFrame;
 }

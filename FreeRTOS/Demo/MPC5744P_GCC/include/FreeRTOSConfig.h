@@ -18,6 +18,10 @@
 #define configMINIMAL_STACK_SIZE                 256     /* words; a saved context is 40 */
 #define configMAX_TASK_NAME_LEN                  12
 #define configTICK_TYPE_WIDTH_IN_BITS            TICK_TYPE_WIDTH_32_BITS
+
+/* The demo is built with -mhard-float. Scalar single precision uses the
+ * GPRs, and SPEFSCR holds the rounding mode. */
+#define configE200_SAVE_SPEFSCR                  1
 #define configIDLE_SHOULD_YIELD                  1
 #define configUSE_TASK_NOTIFICATIONS             1
 #define configUSE_MUTEXES                        1

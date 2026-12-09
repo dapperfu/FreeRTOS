@@ -20,6 +20,10 @@
 
 #include <stdint.h>
 
+#ifndef configE200_SAVE_SPEFSCR
+    #define configE200_SAVE_SPEFSCR    0
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif

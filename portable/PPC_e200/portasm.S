@@ -13,11 +13,17 @@
  *   0x10  CR, LR, CTR, XER
  *   0x20  r0, r3..r12
  *   0x4C  r14..r31
+ *   0x94  SPEFSCR, only when configE200_SAVE_SPEFSCR is 1
  * r2 and r13 are the small data bases, the same for every task. port.c
  * (pxPortInitialiseStack) builds the same layout.
  */
 
 #include "freertos_e200_chip.h"
+#include "FreeRTOSConfig.h"
+
+#ifndef configE200_SAVE_SPEFSCR
+    #define configE200_SAVE_SPEFSCR 0
+#endif
 
     .globl  IVOR4_Handler
     .globl  vPortRestoreContext
@@ -43,6 +49,10 @@ IVOR4_Handler:
     e_stmvsrrw  0x08 (%r1)              /* SRR0, SRR1 */
     e_stmvsprw  0x10 (%r1)              /* CR, LR, CTR, XER */
     e_stmw      %r14, 0x4C (%r1)        /* r14..r31 */
+#if ( configE200_SAVE_SPEFSCR == 1 )
+    mfspr       %r3, 512                /* SPEFSCR, after r3 is already saved */
+    se_stw      %r3, 0x94 (%r1)
+#endif
 
     /* pxCurrentTCB->pxTopOfStack = r1 */
     e_lis       %r3, pxCurrentTCB@h
@@ -101,6 +111,10 @@ vPortRestoreContext:
     e_or2i      %r3, pxCurrentTCB@l
     se_lwz      %r3, 0 (%r3)
     se_lwz      %r1, 0 (%r3)            /* r1 = pxCurrentTCB->pxTopOfStack */
+#if ( configE200_SAVE_SPEFSCR == 1 )
+    se_lwz      %r3, 0x94 (%r1)
+    mtspr       512, %r3                /* before e_lmvgprw reloads r3 */
+#endif
     e_lmw       %r14, 0x4C (%r1)
     e_lmvgprw   0x20 (%r1)
     e_lmvsprw   0x10 (%r1)
