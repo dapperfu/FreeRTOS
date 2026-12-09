@@ -32,7 +32,7 @@ SRC_C := $(KERNEL)/tasks.c
 SRC_C += $(KERNEL)/queue.c
 SRC_C += $(KERNEL)/list.c
 SRC_C += $(PORT)/port.c
-SRC_C += $(CHIP)/portchip.c
+SRC_C += $(PORT)/portchip.c
 SRC_S := $(PORT)/portasm.S
 
 ifdef STATIC
@@ -55,3 +55,15 @@ INCLUDE += $(PORT)
 INCLUDE += $(CHIP)
 
 include $(E200MK_DIR)/make/include.mk
+
+# Clang's e200 CPU list has to keep matching e200_cpu_tuples.txt. A new CPU
+# that preprocesses to an unknown context fails here instead of silently
+# using the MPC5744P frame.
+ifeq ($(TOOLCHAIN),llvm)
+ifeq ($(filter clean list,$(MAKECMDGOALS)),)
+E200_CPU_CHECK := $(shell python3 $(PORT)/check_e200_cpus.py --check $(CC))
+ifneq ($(E200_CPU_CHECK),ok)
+$(error $(E200_CPU_CHECK))
+endif
+endif
+endif

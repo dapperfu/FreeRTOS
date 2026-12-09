@@ -1,9 +1,8 @@
 /*
- * FreeRTOS port for Power Architecture e200, VLE. The same sources build
- * with GCC and Clang.
- * The first chip is the MPC5744P. INTC and PIT registers live in the
- * chip layer. See portmacro.h for the scheduling model and portasm.S
- * for the interrupt entry.
+ * FreeRTOS port for Power Architecture e200. The same sources build with
+ * GCC and Clang. The saved frame follows portframe.h, so an SPE CPU and
+ * a scalar CPU do not each get a port. INTC and PIT registers live in
+ * the chip header. See portmacro.h and portasm.S.
  */
 #include <string.h>
 
@@ -14,15 +13,6 @@
 
 /* MSR[EE]: external interrupt enable */
 #define portMSR_EE    0x00008000UL
-
-/* Saved context, in 32-bit words from the stack pointer (see portasm.S) */
-#define portCTX_WORDS        40
-#define portCTX_BACKCHAIN    0
-#define portCTX_SRR0         2
-#define portCTX_SRR1         3
-#define portCTX_LR           5
-#define portCTX_R3           9
-#define portCTX_SPEFSCR      37
 
 /* Not zero until the scheduler starts, so that critical sections used before
  * then leave interrupts disabled. */
@@ -38,7 +28,7 @@ volatile uint32_t ulPortInterruptNesting = 0UL;
 /* portasm.S */
 extern void vPortRestoreContext( void );
 
-/* chips/<part>/portchip.c */
+/* portchip.c, addresses from the chip header */
 extern void vPortSetupYieldInterrupt( void );
 extern void vPortRequestYield( void );
 extern uint32_t ulPortReadYieldStatus( void );
@@ -92,7 +82,7 @@ StackType_t * pxPortInitialiseStack( StackType_t * pxTopOfStack,
     pxFrame[ portCTX_LR ] = ( StackType_t ) prvTaskExitError;
     pxFrame[ portCTX_R3 ] = ( StackType_t ) pvParameters;
 
-    #if ( configE200_SAVE_SPEFSCR == 1 )
+    #if ( portE200_SAVE_SPEFSCR == 1 )
     {
         uint32_t ulSpefscr;
 

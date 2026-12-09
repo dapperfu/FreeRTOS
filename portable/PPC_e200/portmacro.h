@@ -12,8 +12,10 @@
  *  - Critical sections clear MSR[EE]. A yield requested inside a critical
  *    section is taken when the section ends.
  *
- * Scalar single precision uses the GPRs. SPE upper halves are not saved.
- * SPEFSCR is saved only when configE200_SAVE_SPEFSCR is 1.
+ * Which registers are saved follows the compiler macros in portframe.h.
+ * Generic e200z4 and e200z7 save SPE upper halves. e200z4251n3 does not.
+ * SPEFSCR is saved for an SPE CPU, and otherwise when
+ * configE200_SAVE_SPEFSCR is 1.
  */
 #ifndef PORTMACRO_H
 #define PORTMACRO_H
@@ -23,6 +25,8 @@
 #ifndef configE200_SAVE_SPEFSCR
     #define configE200_SAVE_SPEFSCR    0
 #endif
+
+#include "portframe.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -62,7 +66,11 @@ typedef unsigned long    UBaseType_t;
 #define portSTACK_GROWTH      ( -1 )
 #define portTICK_PERIOD_MS    ( ( TickType_t ) 1000 / configTICK_RATE_HZ )
 #define portBYTE_ALIGNMENT    16
-#define portNOP()             __asm__ volatile ( "se_nop" )
+#ifdef __VLE__
+    #define portNOP()         __asm__ volatile ( "se_nop" )
+#else
+    #define portNOP()         __asm__ volatile ( "nop" )
+#endif
 
 /* Yield */
 extern volatile uint32_t ulPortYieldRequired;

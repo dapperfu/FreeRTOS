@@ -1,0 +1,28 @@
+e200z1 -mno-vle -mhard-float booke-soft
+e200z1 -mno-vle -msoft-float booke-soft
+e200z1 -mvle -mhard-float vle-soft
+e200z1 -mvle -msoft-float vle-soft
+e200z210n3 -mno-vle -msoft-float vle-soft blocked
+e200z210n3 -mvle -msoft-float vle-soft blocked
+e200z3 -mno-vle -mhard-float booke-spe
+e200z3 -mno-vle -msoft-float booke-spe
+e200z3 -mvle -mhard-float vle-spe
+e200z3 -mvle -msoft-float vle-spe
+e200z4 -mno-vle -mhard-float booke-spe
+e200z4 -mno-vle -msoft-float booke-spe
+e200z4 -mvle -mhard-float vle-spe
+e200z4 -mvle -msoft-float vle-spe
+e200z4204n3 -mno-vle -mhard-float vle-hard blocked
+e200z4204n3 -mno-vle -msoft-float vle-soft blocked
+e200z4204n3 -mvle -mhard-float vle-hard blocked
+e200z4204n3 -mvle -msoft-float vle-soft blocked
+e200z4251n3 -mvle -mhard-float vle-hard
+e200z4251n3 -mvle -msoft-float vle-soft
+e200z6 -mno-vle -mhard-float booke-spe
+e200z6 -mno-vle -msoft-float booke-spe
+e200z6 -mvle -mhard-float vle-spe
+e200z6 -mvle -msoft-float vle-spe
+e200z7 -mno-vle -mhard-float booke-spe
+e200z7 -mno-vle -msoft-float booke-spe
+e200z7 -mvle -mhard-float vle-spe
+e200z7 -mvle -msoft-float vle-spe
