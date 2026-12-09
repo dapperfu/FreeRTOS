@@ -88,3 +88,6 @@
 [submodule ".cursor/rules"]
 	path = .cursor/rules
 	url = https://github.com/dapperfu/cursor_rules.git
+[submodule "plans/.cursor/rules"]
+	path = plans/.cursor/rules
+	url = https://github.com/dapperfu/cursor_rules.git
