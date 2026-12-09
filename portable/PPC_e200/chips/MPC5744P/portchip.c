@@ -102,9 +102,17 @@ void vPortSetupTimerInterrupt( void )
     prvSetPriority( portTICK_VECTOR, portTICK_PRIORITY );
 }
 
+#if ( configUSE_TICKLESS_IDLE == 1 )
+    extern volatile uint32_t ulPortTickISRRan;
+#endif
+
 void vPortTickISR( void )
 {
     vPortClearTickTimerExpired();
+
+    #if ( configUSE_TICKLESS_IDLE == 1 )
+        ulPortTickISRRan = 1UL;
+    #endif
 
     if( xTaskIncrementTick() != pdFALSE )
     {

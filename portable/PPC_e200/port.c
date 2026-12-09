@@ -43,6 +43,13 @@ extern void vPortSetupYieldInterrupt( void );
 extern void vPortRequestYield( void );
 extern uint32_t ulPortReadYieldStatus( void );
 extern void vPortSetupTimerInterrupt( void );
+extern uint32_t ulPortTimerCountsPerTick( void );
+extern void vPortStopTickTimer( void );
+extern uint32_t ulPortTickTimerCurrent( void );
+extern BaseType_t xPortTickTimerExpired( void );
+extern void vPortClearTickTimerExpired( void );
+extern void vPortStartTickTimer( uint32_t ulClockCounts );
+extern void vPortSetTickTimerLoad( uint32_t ulClockCounts );
 
 static uint32_t prvGetMSR( void )
 {
@@ -113,6 +120,135 @@ BaseType_t xPortStartScheduler( void )
 
     return pdFALSE;
 }
+
+#if ( configUSE_TICKLESS_IDLE == 1 )
+
+    volatile uint32_t ulPortTickISRRan = 0UL;
+
+    void vPortSuppressTicksAndSleep( TickType_t xExpectedIdleTime )
+    {
+        uint32_t ulCountsPerTick;
+        uint32_t ulMaxTicks;
+        uint32_t ulSleepCounts;
+        uint32_t ulCompleteTickPeriods;
+        TickType_t xModifiableIdleTime;
+
+        ulCountsPerTick = ulPortTimerCountsPerTick();
+        configASSERT( ulCountsPerTick >= 2U );
+        ulMaxTicks = 0xffffffffUL / ulCountsPerTick;
+
+        if( ( uint64_t ) xExpectedIdleTime > ulMaxTicks )
+        {
+            xExpectedIdleTime = ( TickType_t ) ulMaxTicks;
+        }
+
+        portDISABLE_INTERRUPTS();
+
+        if( eTaskConfirmSleepModeStatus() == eAbortSleep )
+        {
+            portENABLE_INTERRUPTS();
+        }
+        else
+        {
+            uint32_t ulCurrent;
+            BaseType_t xExpired;
+
+            vPortStopTickTimer();
+            ulCurrent = ulPortTickTimerCurrent();
+            xExpired = xPortTickTimerExpired();
+
+            if( xExpired != pdFALSE )
+            {
+                /* This tick already expired while interrupts were masked.
+                 * Drop it here and sleep for the remaining idle ticks. */
+                vPortClearTickTimerExpired();
+                ulSleepCounts = ulCountsPerTick * ( ( uint32_t ) xExpectedIdleTime - 1UL );
+            }
+            else
+            {
+                /* CVAL counts down. One more clock remains when CVAL is 0
+                 * and the flag is not yet set, so the clocks left are CVAL + 1. */
+                ulSleepCounts = ( ulCurrent + 1UL ) +
+                                ( ulCountsPerTick * ( ( uint32_t ) xExpectedIdleTime - 1UL ) );
+            }
+
+            if( ulSleepCounts < 2UL )
+            {
+                vPortStartTickTimer( ulCountsPerTick );
+                portENABLE_INTERRUPTS();
+            }
+            else
+            {
+                ulPortTickISRRan = 0UL;
+                vPortStartTickTimer( ulSleepCounts );
+
+                xModifiableIdleTime = xExpectedIdleTime;
+                configPRE_SLEEP_PROCESSING( xModifiableIdleTime );
+
+                if( xModifiableIdleTime > 0 )
+                {
+                    /* e200z4 reference manual, section 8.2: an interrupt taken
+                     * during wait returns to the next instruction. VLE wait is
+                     * opcode 0x7C00007C. The PIT keeps running; the core clock
+                     * does not, so this is not the decrementer. */
+                    __asm__ volatile ( "wrteei 1\n\twait\n\twrteei 0\n\t" ::: "memory" );
+                }
+
+                configPOST_SLEEP_PROCESSING( xExpectedIdleTime );
+
+                vPortStopTickTimer();
+
+                if( ( ulPortTickISRRan != 0UL ) || ( xPortTickTimerExpired() != pdFALSE ) )
+                {
+                    if( ulPortTickISRRan != 0UL )
+                    {
+                        /* The tick ISR already pended one tick. */
+                        ulCompleteTickPeriods = ( uint32_t ) xExpectedIdleTime - 1UL;
+                    }
+                    else
+                    {
+                        vPortClearTickTimerExpired();
+                        ulCompleteTickPeriods = ( uint32_t ) xExpectedIdleTime;
+                    }
+
+                    vPortStartTickTimer( ulCountsPerTick );
+                }
+                else
+                {
+                    uint32_t ulLeft = ulPortTickTimerCurrent() + 1UL;
+                    uint32_t ulElapsed;
+                    uint32_t ulRemainder;
+
+                    if( ulLeft > ulSleepCounts )
+                    {
+                        ulLeft = ulSleepCounts;
+                    }
+
+                    ulElapsed = ( ( uint32_t ) xExpectedIdleTime * ulCountsPerTick ) - ulLeft;
+                    ulCompleteTickPeriods = ulElapsed / ulCountsPerTick;
+                    ulRemainder = ulCountsPerTick - ( ulElapsed % ulCountsPerTick );
+
+                    if( ( ulRemainder < 2UL ) || ( ulRemainder > ulCountsPerTick ) )
+                    {
+                        ulRemainder = ulCountsPerTick;
+                    }
+
+                    /* This period uses the remainder. The next reload is one tick. */
+                    vPortStartTickTimer( ulRemainder );
+                    vPortSetTickTimerLoad( ulCountsPerTick );
+                }
+
+                if( ulCompleteTickPeriods > 0UL )
+                {
+                    vTaskStepTick( ( TickType_t ) ulCompleteTickPeriods );
+                }
+
+                portENABLE_INTERRUPTS();
+            }
+        }
+    }
+
+#endif /* configUSE_TICKLESS_IDLE */
 
 void vPortEndScheduler( void )
 {
