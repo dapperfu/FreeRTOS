@@ -58,3 +58,10 @@ __pycache__/
 
 # Renesas IDE temporary files
 *.nav
+
+# MPC5744P demo compiler droppings
+FreeRTOS/Demo/MPC5744P_GCC/**/*.o
+FreeRTOS/Demo/MPC5744P_GCC/**/*.d
+FreeRTOS/Demo/MPC5744P_GCC/**/*.o.args
+FreeRTOS/Demo/MPC5744P_GCC/*.map
+FreeRTOS/Demo/MPC5744P_GCC/*.s19
